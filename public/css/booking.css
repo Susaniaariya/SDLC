@@ -1,0 +1,106 @@
+
+.booking-page {
+  max-width: 1000px;
+}
+
+.booking-card {
+  background: #fff;
+  border: 1px solid #e8e2d8;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(42, 38, 29, 0.06);
+}
+
+.booking-card h4,
+.booking-card h5 {
+  color: #263f35;
+  font-weight: 700;
+}
+
+.booking-card .form-control,
+.booking-card .form-select {
+  min-height: 48px;
+  border-radius: 10px;
+  border-color: #dedbd3;
+}
+
+.booking-card .form-control:focus,
+.booking-card .form-select:focus {
+  border-color: #557a65;
+  box-shadow: 0 0 0 0.2rem rgba(85, 122, 101, 0.15);
+}
+
+.booking-primary {
+  background: #294c3b;
+  color: #fff;
+  border: 1px solid #294c3b;
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-weight: 600;
+}
+
+.booking-primary:hover {
+  background: #1e392c;
+  color: #fff;
+}
+
+.booking-details small {
+  display: block;
+  color: #777;
+  margin-bottom: 5px;
+}
+
+.booking-details strong {
+  display: block;
+  color: #263f35;
+}
+
+.booking-status {
+  display: inline-block;
+  border-radius: 30px;
+  padding: 7px 13px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.status-pending {
+  background: #fff2d5;
+  color: #8a5b00;
+}
+
+.status-confirmed {
+  background: #e1f2e6;
+  color: #23613b;
+}
+
+.status-declined,
+.status-cancelled,
+.status-expired {
+  background: #fbe5e3;
+  color: #9a3530;
+}
+
+.booking-empty {
+  text-align: center;
+  border: 1px dashed #d9d2c7;
+  border-radius: 18px;
+  padding: 55px 20px;
+}
+
+.booking-empty i {
+  font-size: 2.5rem;
+  color: #557a65;
+  margin-bottom: 16px;
+}
+
+.booking-price-preview {
+  background: #f8f7f3;
+  border-radius: 12px;
+  padding: 15px;
+}
+
+@media (max-width: 576px) {
+  .booking-card {
+    padding: 18px;
+  }
+}

@@ -1,0 +1,98 @@
+
+<% layout("layouts/boilerplate") %>
+
+<link rel="stylesheet" href="/css/heritage.css">
+
+<section class="heritage-hero">
+  <div class="heritage-hero-content">
+    <span class="heritage-eyebrow">YATRASTAY CULTURAL JOURNAL</span>
+    <h1>Discover the soul of South Asia.</h1>
+    <p>
+      From ancient temples to magnificent palaces, explore the
+      stories, traditions, and architecture that make South Asia
+      extraordinary.
+    </p>
+    <a href="#heritage-collection" class="heritage-button">
+      Explore heritage <span>→</span>
+    </a>
+  </div>
+  <div class="heritage-hero-decoration">✺</div>
+</section>
+
+<section class="heritage-intro">
+  <span class="heritage-section-label">A REGION OF STORIES</span>
+  <h2>More than places. A thousand years of stories.</h2>
+  <p>
+    South Asia is home to extraordinary civilizations, living
+    traditions, sacred spaces, and architectural wonders.
+    Every destination has a story waiting to be discovered.
+  </p>
+</section>
+
+<section class="heritage-collection" id="heritage-collection">
+  <div class="heritage-collection-heading">
+    <div>
+      <span class="heritage-section-label">THE COLLECTION</span>
+      <h2>Places worth knowing</h2>
+    </div>
+    <span class="heritage-count">
+      <%= heritageSites.length %> destinations
+    </span>
+  </div>
+
+  <div class="heritage-grid">
+    <% heritageSites.forEach((site, index) => { %>
+      <article class="heritage-card">
+        <div class="heritage-image-wrap">
+          <img
+            src="<%= site.image %>"
+            alt="<%= site.name %>"
+            loading="lazy"
+          >
+          <span class="heritage-number">
+            0<%= index + 1 %>
+          </span>
+        </div>
+
+        <div class="heritage-card-content">
+          <span class="heritage-category">
+            <%= site.category %>
+          </span>
+
+          <h3><%= site.name %></h3>
+
+          <p class="heritage-location">
+            <span>⌖</span> <%= site.country %>
+          </p>
+
+          <p class="heritage-description">
+            <%= site.description %>
+          </p>
+
+          <div class="heritage-fact">
+            <strong>Did you know?</strong>
+            <p><%= site.fact %></p>
+          </div>
+
+          <a
+            href="<%= site.source %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="heritage-read-more"
+          >
+            Read the history <span>↗</span>
+          </a>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+</section>
+
+<section class="heritage-bottom">
+  <span>TRAVEL WITH CURIOSITY</span>
+  <h2>Every journey begins with a story.</h2>
+  <p>Discover a destination. Learn its history. Find a place to stay.</p>
+  <a href="/listings" class="heritage-button">
+    Explore stays <span>→</span>
+  </a>
+</section>

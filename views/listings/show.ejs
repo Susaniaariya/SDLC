@@ -1,119 +1,1679 @@
+
 <% layout("layouts/boilerplate") %>
 
-<div class="row mt-3">
-  <div class="col-10 offset-1 col-lg-8 offset-lg-2 listing-hero text-center">
-    <h3><%= listing.title %></h3>
-    <p class="listing-meta">
-      <% if (listing.propertyType) { %><span class="property-type-badge"><%= listing.propertyType %></span><% } %>
-      <i class="fa-solid fa-location-dot me-1"></i><%= listing.location %>, <%= listing.country %>
-    </p>
+<%
+  // ----------------------------------
+  // LISTING DATA
+  // ----------------------------------
+
+  const galleryImages =
+    listing.images && listing.images.length
+      ? listing.images.filter(image => image && image.url)
+      : (listing.image && listing.image.url ? [listing.image] : []);
+
+  const reviews = listing.reviews || [];
+
+  const avgRating = reviews.length
+    ? reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviews.length
+    : 0;
+
+  const roundedAvg = Math.round(avgRating);
+
+  const counts = [5, 4, 3, 2, 1].map(
+    n => reviews.filter(review => Number(review.rating) === n).length
+  );
+
+  const isListingOwner = Boolean(
+    typeof currUser !== "undefined" &&
+    currUser &&
+    listing.owner &&
+    currUser._id.equals(listing.owner._id)
+  );
+
+  const hasCoordinates =
+    listing.geo &&
+    listing.geo.lat !== undefined &&
+    listing.geo.lng !== undefined &&
+    listing.geo.lat !== null &&
+    listing.geo.lng !== null &&
+    Number.isFinite(Number(listing.geo.lat)) &&
+    Number.isFinite(Number(listing.geo.lng));
+%>
+
+<!-- LEAFLET MAP -->
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<div class="yatra-show-page">
+
+  <!-- BREADCRUMB -->
+  <div class="yatra-breadcrumb">
+    <a href="/listings">Explore stays</a>
+    <span>/</span>
+    <span><%= listing.location %></span>
   </div>
 
-  <div class="card col-10 offset-1 col-lg-6 offset-lg-3 show-card shadow-lg p-3 rounded-4 listing-card">
-    <img
-      src="<%= listing.image.url %>"
-      class="card-img-top show-img rounded-4"
-      alt="listing_image"
-    />
+  <!-- LISTING TITLE -->
+  <section class="yatra-heading">
 
-    <div class="card-body">
-      <!-- OWNER (SAFE) -->
-      <div class="owner-chip">
-        <div class="owner-avatar">
-          <%= (listing.owner?.username || "?").charAt(0) %>
-        </div>
-        <div>
-          <div class="text-muted small">Hosted by</div>
-          <div class="owner-name"><%= listing.owner?.username || "Unknown" %></div>
-        </div>
+    <div>
+      <div class="yatra-eyebrow">
+        <i class="fa-solid fa-compass"></i>
+        DISCOVER SOUTH ASIA
       </div>
 
-      <p class="card-text"><%= listing.description %></p>
-      <p class="listing-price mb-2">रु <%= Number(listing.price || 0).toLocaleString("en-NP") %> <span class="listing-meta" style="font-size: 0.95rem; font-weight: 400;">/ night</span></p>
+      <h1><%= listing.title %></h1>
 
-      <!-- EDIT / DELETE (SAFE) -->
-      <% if (currUser && listing.owner && currUser._id.equals(listing.owner._id)) { %>
-        <div class="mt-3 btns">
-          <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark"><i class="fa-solid fa-pen me-1"></i>Edit</a>
+      <div class="yatra-location">
+        <i class="fa-solid fa-location-dot"></i>
+        <%= listing.location %>, <%= listing.country %>
 
-          <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE">
-            <button class="btn btn-danger"><i class="fa-solid fa-trash me-1"></i>Delete</button>
-          </form>
-        </div>
+        <% if (listing.propertyType) { %>
+          <span class="yatra-property-badge">
+            <%= listing.propertyType %>
+          </span>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="yatra-heading-actions">
+      <% if (reviews.length > 0) { %>
+        <span class="yatra-rating">
+          <i class="fa-solid fa-star"></i>
+          <%= avgRating.toFixed(1) %>
+          <span>(<%= reviews.length %>)</span>
+        </span>
       <% } %>
 
-      <hr class="section-divider" />
+      <% if (isListingOwner) { %>
+        <a
+          href="/listings/<%= listing._id %>/edit"
+          class="yatra-outline-btn"
+        >
+          <i class="fa-solid fa-pen"></i> Edit listing
+        </a>
+      <% } %>
+    </div>
 
-      <!-- REVIEW FORM -->
-      <div class="mb-3">
-        <% if (currUser) { %>
-          <h4>Leave a Review</h4>
+  </section>
 
-          <form action="/listings/<%= listing._id %>/reviews" method="POST" novalidate>
-            <fieldset class="starability-heartbeat">
-              <legend>Rating</legend>
 
-              <input type="radio" name="review[rating]" value="1" /> 1
-              <input type="radio" name="review[rating]" value="2" /> 2
-              <input type="radio" name="review[rating]" value="3" /> 3
-              <input type="radio" name="review[rating]" value="4" /> 4
-              <input type="radio" name="review[rating]" value="5" /> 5
-            </fieldset>
+  <!-- PHOTO GALLERY -->
+  <section class="yatra-gallery-section">
 
-            <div class="mb-3 mt-3">
-              <label class="form-label">Comment</label>
-              <textarea name="review[comment]" class="form-control" required></textarea>
-            </div>
+    <% if (galleryImages.length > 0) { %>
 
-            <button class="btn btn-outline-dark">Submit</button>
-          </form>
-        <% } else { %>
-          <p class="listing-meta"><a href="/login">Log in</a> to leave a review.</p>
-        <% } %>
+      <div class="yatra-gallery">
+
+        <% galleryImages.slice(0, 5).forEach((image, index) => { %>
+
+          <button
+            type="button"
+            class="yatra-gallery-item <%= index === 0 ? 'yatra-gallery-main' : '' %>"
+            onclick="openPhotoGallery(<%= index %>)"
+            aria-label="View property photo <%= index + 1 %>"
+          >
+            <img
+              src="<%= image.url %>"
+              alt="<%= listing.title %> - Photo <%= index + 1 %>"
+              loading="<%= index === 0 ? 'eager' : 'lazy' %>"
+            >
+
+            <% if (index === 4 && galleryImages.length > 5) { %>
+              <span class="yatra-view-all">
+                <i class="fa-solid fa-images"></i>
+                View all <%= galleryImages.length %> photos
+              </span>
+            <% } %>
+
+          </button>
+
+        <% }) %>
+
       </div>
 
-      <!-- ALL REVIEWS -->
-      <p class="mb-3"><b>All Reviews</b><% if (listing.reviews && listing.reviews.length) { %> <span class="text-muted">(<%= listing.reviews.length %>)</span><% } %></p>
-      <div class="row g-3">
-        <% if (!listing.reviews || listing.reviews.length === 0) { %>
-          <p class="listing-meta">No reviews yet. Be the first to share your experience.</p>
+      <div class="yatra-gallery-caption">
+        <span>
+          <i class="fa-regular fa-images"></i>
+          <%= galleryImages.length %> property photo<%= galleryImages.length === 1 ? "" : "s" %>
+        </span>
+
+        <button type="button" onclick="openPhotoGallery(0)">
+          View photos <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+
+    <% } else { %>
+
+      <div class="yatra-no-images">
+        <i class="fa-regular fa-image"></i>
+        <p>No property photos available yet.</p>
+      </div>
+
+    <% } %>
+
+  </section>
+
+
+  <!-- PHOTO LIGHTBOX -->
+  <div id="photoGallery" class="yatra-photo-modal">
+
+    <button
+      type="button"
+      class="yatra-photo-close"
+      onclick="closePhotoGallery()"
+      aria-label="Close gallery"
+    >&times;</button>
+
+    <button
+      type="button"
+      class="yatra-photo-prev"
+      onclick="changePhoto(-1)"
+      aria-label="Previous photo"
+    >&#10094;</button>
+
+    <img id="galleryFullImage" alt="Property photo">
+
+    <button
+      type="button"
+      class="yatra-photo-next"
+      onclick="changePhoto(1)"
+      aria-label="Next photo"
+    >&#10095;</button>
+
+    <p id="photoCounter"></p>
+
+  </div>
+
+
+  <!-- MAIN CONTENT -->
+  <div class="yatra-content-grid">
+
+    <!-- LEFT COLUMN -->
+    <main class="yatra-main-content">
+
+      <!-- HOST INFORMATION -->
+      <section class="yatra-host-section">
+
+        <div>
+          <h2>
+            Stay hosted by
+            <%= listing.owner?.username || "YatraStay host" %>
+          </h2>
+
+          <p>
+            A place to experience the local culture and hospitality.
+          </p>
+        </div>
+
+        <div class="yatra-host-avatar">
+          <%= (listing.owner?.username || "Y").charAt(0).toUpperCase() %>
+        </div>
+
+      </section>
+
+      <div class="yatra-divider"></div>
+
+
+      <!-- PROPERTY DESCRIPTION -->
+      <section class="yatra-description-section">
+
+        <h2>About this place</h2>
+
+        <p><%= listing.description %></p>
+
+        <div class="yatra-property-details">
+
+          <% if (listing.propertyType) { %>
+            <div class="yatra-detail">
+              <i class="fa-solid fa-house"></i>
+              <div>
+                <strong>Property type</strong>
+                <span><%= listing.propertyType %></span>
+              </div>
+            </div>
+          <% } %>
+
+          <% if (listing.maxGuests) { %>
+            <div class="yatra-detail">
+              <i class="fa-solid fa-users"></i>
+              <div>
+                <strong>Guests</strong>
+                <span>Up to <%= listing.maxGuests %> guests</span>
+              </div>
+            </div>
+          <% } %>
+
+          <div class="yatra-detail">
+            <i class="fa-solid fa-globe-asia"></i>
+            <div>
+              <strong>Country</strong>
+              <span><%= listing.country %></span>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <div class="yatra-divider"></div>
+
+
+      <!-- LOCATION AND MAP -->
+      <section class="yatra-map-section">
+
+        <h2>Explore the location</h2>
+
+        <p class="yatra-section-subtitle">
+          Find your next stay in <%= listing.location %>.
+        </p>
+
+        <div class="yatra-map-address">
+          <i class="fa-solid fa-location-dot"></i>
+          <span>
+            <%= listing.address || listing.location + ", " + listing.country %>
+          </span>
+        </div>
+
+        <% if (hasCoordinates) { %>
+
+          <div
+            id="showMap"
+            class="yatra-map"
+          ></div>
+
+        <% } else { %>
+
+          <div class="yatra-map-unavailable">
+            <i class="fa-solid fa-map-location-dot"></i>
+            <p>Map location is not available yet.</p>
+          </div>
+
         <% } %>
-        <% for (let review of listing.reviews) { %>
-          <div class="col-md-6">
-            <div class="card review-card h-100">
-              <div class="card-body">
-                <div class="review-author">
-                  <div class="review-avatar">
-                    <%= (review.author ? review.author.username : "?").charAt(0) %>
+
+      </section>
+
+      <div class="yatra-divider"></div>
+
+
+      <!-- REVIEWS -->
+      <section class="yatra-reviews-section" id="reviews">
+
+        <h2>
+          <i class="fa-solid fa-star yatra-review-heading-star"></i>
+          Guest reviews
+        </h2>
+
+        <% if (reviews.length > 0) { %>
+
+          <!-- RATING SUMMARY -->
+          <div class="yatra-review-summary">
+
+            <div class="yatra-review-score">
+              <strong><%= avgRating.toFixed(1) %></strong>
+
+              <div class="yatra-stars">
+                <%= "★".repeat(roundedAvg) %><span><%= "★".repeat(5 - roundedAvg) %></span>
+              </div>
+
+              <small><%= reviews.length %> guest review<%= reviews.length === 1 ? "" : "s" %></small>
+            </div>
+
+            <div class="yatra-rating-bars">
+
+              <% [5, 4, 3, 2, 1].forEach((n, i) => { %>
+
+                <div class="yatra-rating-row">
+                  <span><%= n %> star</span>
+
+                  <div class="yatra-rating-track">
+                    <div
+                      class="yatra-rating-fill"
+                      style="width: <%= (counts[i] / reviews.length) * 100 %>%"
+                    ></div>
                   </div>
-                  <h5 class="card-title">
-                    @<%= review.author ? review.author.username : "Deleted User" %>
-                  </h5>
+
+                  <span><%= counts[i] %></span>
                 </div>
 
-                <p class="starability-result" data-rating="<%= review.rating %>">Rated: <%= review.rating %> stars</p>
-                <p class="card-text"><%= review.comment %></p>
+              <% }) %>
 
-                <!-- REVIEW DELETE (SAFE) -->
+            </div>
+
+          </div>
+
+        <% } else { %>
+
+          <p class="yatra-empty-reviews">
+            No reviews yet. Be the first guest to share your experience!
+          </p>
+
+        <% } %>
+
+
+        <!-- ADD REVIEW -->
+        <div class="yatra-add-review">
+
+          <% if (currUser && !isListingOwner) { %>
+
+            <h3>Share your experience</h3>
+
+            <p>Help other travelers discover great places to stay.</p>
+
+            <form
+              id="reviewForm"
+              action="/listings/<%= listing._id %>/reviews"
+              method="POST"
+              novalidate
+            >
+
+              <fieldset class="yatra-star-picker">
+                <legend>Your rating</legend>
+
+                <% for (let i = 5; i >= 1; i--) { %>
+
+                  <input
+                    type="radio"
+                    id="rate<%= i %>"
+                    name="review[rating]"
+                    value="<%= i %>"
+                  >
+
+                  <label
+                    for="rate<%= i %>"
+                    title="<%= i %> stars"
+                  >★</label>
+
+                <% } %>
+
+              </fieldset>
+
+              <div id="ratingError" class="yatra-form-error">
+                Please select a rating.
+              </div>
+
+              <label for="comment" class="yatra-form-label">
+                Your review
+              </label>
+
+              <textarea
+                id="comment"
+                name="review[comment]"
+                rows="4"
+                maxlength="1000"
+                placeholder="Tell us about your stay, the hospitality, location, and experience..."
+                required
+              ></textarea>
+
+              <div id="commentError" class="yatra-form-error">
+                Please write a short review.
+              </div>
+
+              <button type="submit" class="yatra-primary-btn">
+                Submit review <i class="fa-solid fa-arrow-right"></i>
+              </button>
+
+            </form>
+
+          <% } else if (!currUser) { %>
+
+            <div class="yatra-login-review">
+              <p>Stayed here? Share your experience with other travelers.</p>
+              <a href="/login" class="yatra-primary-btn">
+                Log in to review
+              </a>
+            </div>
+
+          <% } else { %>
+
+            <p class="yatra-owner-notice">
+              <i class="fa-solid fa-circle-info"></i>
+              You cannot review your own listing.
+            </p>
+
+          <% } %>
+
+        </div>
+
+
+        <!-- REVIEW CARDS -->
+        <% if (reviews.length > 0) { %>
+
+          <div class="yatra-review-list">
+
+            <% reviews.slice().reverse().forEach(review => { %>
+
+              <article class="yatra-review-card">
+
+                <div class="yatra-review-top">
+
+                  <div class="yatra-review-author">
+
+                    <div class="yatra-review-avatar">
+                      <%= (review.author?.username || "?").charAt(0).toUpperCase() %>
+                    </div>
+
+                    <div>
+                      <strong>
+                        <%= review.author?.username || "Guest" %>
+                      </strong>
+
+                      <small>
+                        <%= new Date(review.created_at || review.createdAt || Date.now()).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric"
+                        }) %>
+                      </small>
+                    </div>
+
+                  </div>
+
+                  <div class="yatra-review-stars">
+                    <%= "★".repeat(Math.min(5, Math.max(0, Number(review.rating) || 0))) %><span><%= "★".repeat(5 - Math.min(5, Math.max(0, Number(review.rating) || 0))) %></span>
+                  </div>
+
+                </div>
+
+                <p class="yatra-review-comment">
+                  <%= review.comment %>
+                </p>
+
                 <% if (
                   currUser &&
                   (
                     (review.author && currUser._id.equals(review.author._id)) ||
-                    (listing.owner && currUser._id.equals(listing.owner._id))
+                    isListingOwner
                   )
                 ) { %>
+
                   <form
                     method="POST"
                     action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE"
+                    onsubmit="return confirm('Are you sure you want to delete this review?');"
                   >
-                    <button class="btn btn-sm btn-outline-dark"><i class="fa-solid fa-trash me-1"></i>Delete</button>
+                    <button type="submit" class="yatra-delete-review">
+                      <i class="fa-regular fa-trash-can"></i>
+                      Delete review
+                    </button>
                   </form>
+
                 <% } %>
-              </div>
-            </div>
+
+              </article>
+
+            <% }) %>
+
           </div>
+
         <% } %>
-      </div>
+
+      </section>
+
+    </main>
+
+
+    <!-- RIGHT SIDEBAR / PRICE CARD -->
+    
+<!-- RIGHT SIDEBAR / BOOKING CARD -->
+<aside class="yatra-sidebar">
+
+  <div class="yatra-booking-card">
+
+    <div class="yatra-price">
+      <strong>रु <%= Number(listing.price || 0).toLocaleString("en-NP") %></strong>
+      <span>/ night</span>
     </div>
+
+    <p class="yatra-price-caption">
+      Your next South Asian getaway starts here.
+    </p>
+
+    <div class="yatra-booking-divider"></div>
+
+    <div class="yatra-booking-detail">
+      <i class="fa-solid fa-location-dot"></i>
+      <span><%= listing.location %>, <%= listing.country %></span>
+    </div>
+
+    <% if (listing.maxGuests) { %>
+      <div class="yatra-booking-detail">
+        <i class="fa-solid fa-user-group"></i>
+        <span>Up to <%= listing.maxGuests %> guests</span>
+      </div>
+    <% } %>
+
+    <div class="yatra-booking-divider"></div>
+
+    <% if (isListingOwner) { %>
+
+      <a href="/listings/<%= listing._id %>/edit"
+         class="yatra-primary-btn yatra-full-btn">
+        Manage your listing
+      </a>
+
+      <a href="/bookings/host"
+         class="yatra-outline-btn yatra-full-btn yatra-host-bookings-link">
+        View booking requests
+      </a>
+
+      <form method="POST"
+            action="/listings/<%= listing._id %>?_method=DELETE"
+            onsubmit="return confirm('Are you sure you want to delete this listing?');">
+        <button type="submit" class="yatra-delete-listing-btn">
+          Delete listing
+        </button>
+      </form>
+
+    <% } else if (currUser) { %>
+
+      <h3 class="yatra-booking-form-title">Request your stay</h3>
+
+      <form action="/bookings/listings/<%= listing._id %>"
+            method="POST"
+            id="bookingForm">
+
+        <label class="yatra-form-label" for="checkIn">Check-in</label>
+        <input type="date" id="checkIn" name="checkIn" required>
+
+        <label class="yatra-form-label" for="checkOut">Check-out</label>
+        <input type="date" id="checkOut" name="checkOut" required>
+
+        <label class="yatra-form-label" for="bookingGuests">Guests</label>
+        <select id="bookingGuests" name="guests" required>
+          <% for (let i = 1; i <= (listing.maxGuests || 2); i++) { %>
+            <option value="<%= i %>"><%= i %> guest<%= i === 1 ? "" : "s" %></option>
+          <% } %>
+        </select>
+
+        <button type="submit" class="yatra-primary-btn yatra-full-btn">
+          Request to book
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+
+      </form>
+
+      <p class="yatra-booking-note">
+        <i class="fa-solid fa-circle-info"></i>
+        Your booking is only confirmed after the host approves it.
+      </p>
+
+    <% } else { %>
+
+      <a href="/login" class="yatra-primary-btn yatra-full-btn">
+        Log in to book
+      </a>
+
+    <% } %>
+
+    <p class="yatra-booking-note">
+      <i class="fa-solid fa-heart"></i>
+      Discover local stays and memorable experiences.
+    </p>
+
   </div>
+
+</aside>
+
+
+  </div>
+
 </div>
+/* BOOKING FORM */
+
+.yatra-booking-form-title {
+  font-family: Georgia, serif;
+  color: var(--yatra-green);
+  font-size: 1.2rem;
+  margin: 10px 0 15px;
+}
+
+#bookingForm input,
+#bookingForm select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #dedbd1;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background: white;
+  font-family: inherit;
+}
+
+#bookingForm input:focus,
+#bookingForm select:focus {
+  outline: none;
+  border-color: var(--yatra-green);
+}
+
+.yatra-host-bookings-link {
+  display: flex;
+  margin-top: 12px;
+  justify-content: center;
+}
+
+
+
+<!-- ======================================
+     CUSTOM STYLES
+====================================== -->
+
+<style>
+
+  .yatra-show-page {
+    --yatra-green: #244d3c;
+    --yatra-green-dark: #193a2d;
+    --yatra-terracotta: #bd694d;
+    --yatra-cream: #fbf8f1;
+    --yatra-sand: #eee7da;
+    --yatra-text: #292b26;
+    --yatra-muted: #77786f;
+
+    color: var(--yatra-text);
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 25px 24px 80px;
+    font-family: inherit;
+  }
+
+  .yatra-show-page * {
+    box-sizing: border-box;
+  }
+
+  .yatra-show-page button,
+  .yatra-show-page textarea {
+    font-family: inherit;
+  }
+
+  /* BREADCRUMB */
+
+  .yatra-breadcrumb {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: var(--yatra-muted);
+    font-size: 0.85rem;
+    margin-bottom: 25px;
+  }
+
+  .yatra-breadcrumb a {
+    color: var(--yatra-green);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  /* HEADING */
+
+  .yatra-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    margin-bottom: 25px;
+  }
+
+  .yatra-eyebrow {
+    color: var(--yatra-terracotta);
+    font-size: 0.73rem;
+    letter-spacing: 2px;
+    font-weight: 800;
+    margin-bottom: 9px;
+  }
+
+  .yatra-heading h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    font-weight: 600;
+    margin: 0 0 12px;
+    color: var(--yatra-green-dark);
+  }
+
+  .yatra-location {
+    color: var(--yatra-muted);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    font-size: 0.92rem;
+  }
+
+  .yatra-location > i {
+    color: var(--yatra-terracotta);
+  }
+
+  .yatra-property-badge {
+    background: #f0e8db;
+    color: var(--yatra-green);
+    padding: 5px 12px;
+    border-radius: 30px;
+    font-size: 0.77rem;
+    font-weight: 700;
+  }
+
+  .yatra-heading-actions {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .yatra-rating {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .yatra-rating i {
+    color: #d99b42;
+  }
+
+  .yatra-rating span {
+    color: var(--yatra-muted);
+    font-weight: 400;
+  }
+
+  .yatra-outline-btn {
+    color: var(--yatra-green);
+    border: 1px solid #d8d9d0;
+    padding: 9px 16px;
+    border-radius: 9px;
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .yatra-outline-btn:hover {
+    background: var(--yatra-cream);
+    color: var(--yatra-green-dark);
+  }
+
+  /* GALLERY */
+
+  .yatra-gallery-section {
+    margin-bottom: 12px;
+  }
+
+  .yatra-gallery {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: 210px 210px;
+    gap: 9px;
+    overflow: hidden;
+    border-radius: 18px;
+  }
+
+  .yatra-gallery-item {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: #e9e3d8;
+    cursor: pointer;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .yatra-gallery-main {
+    grid-row: span 2;
+  }
+
+  .yatra-gallery-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+
+  .yatra-gallery-item:hover img {
+    transform: scale(1.04);
+  }
+
+  .yatra-view-all {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    background: white;
+    color: var(--yatra-green);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .yatra-gallery-caption {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 2px;
+    color: var(--yatra-muted);
+    font-size: 0.82rem;
+  }
+
+  .yatra-gallery-caption button {
+    background: none;
+    border: none;
+    color: var(--yatra-green);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .yatra-no-images {
+    height: 240px;
+    background: var(--yatra-cream);
+    border-radius: 15px;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    color: var(--yatra-muted);
+  }
+
+  .yatra-no-images i {
+    font-size: 2rem;
+    margin-bottom: 10px;
+  }
+
+  /* PHOTO MODAL */
+
+  .yatra-photo-modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+    background: rgba(15, 20, 17, 0.96);
+    justify-content: center;
+    align-items: center;
+  }
+
+  .yatra-photo-modal img {
+    max-width: 85%;
+    max-height: 82vh;
+    object-fit: contain;
+    border-radius: 5px;
+  }
+
+  .yatra-photo-modal button {
+    position: absolute;
+    border: 0;
+    color: white;
+    background: rgba(255,255,255,0.12);
+    cursor: pointer;
+    border-radius: 50%;
+    width: 46px;
+    height: 46px;
+    font-size: 1.6rem;
+  }
+
+  .yatra-photo-close {
+    top: 25px;
+    right: 30px;
+  }
+
+  .yatra-photo-prev {
+    left: 25px;
+  }
+
+  .yatra-photo-next {
+    right: 25px;
+  }
+
+  #photoCounter {
+    position: absolute;
+    bottom: 20px;
+    color: white;
+  }
+
+  /* CONTENT LAYOUT */
+
+  .yatra-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 55px;
+    margin-top: 30px;
+    align-items: start;
+  }
+
+  .yatra-main-content {
+    min-width: 0;
+  }
+
+  .yatra-divider {
+    height: 1px;
+    background: var(--yatra-sand);
+    margin: 27px 0;
+  }
+
+  /* HOST */
+
+  .yatra-host-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .yatra-host-section h2,
+  .yatra-description-section h2,
+  .yatra-map-section h2,
+  .yatra-reviews-section h2 {
+    font-family: Georgia, serif;
+    font-size: 1.45rem;
+    font-weight: 600;
+    color: var(--yatra-green-dark);
+    margin-bottom: 9px;
+  }
+
+  .yatra-host-section p {
+    color: var(--yatra-muted);
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  .yatra-host-avatar {
+    flex-shrink: 0;
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--yatra-green);
+    color: white;
+    font-family: Georgia, serif;
+    font-size: 1.5rem;
+  }
+
+  /* DESCRIPTION */
+
+  .yatra-description-section > p {
+    line-height: 1.85;
+    color: #5e625b;
+    white-space: pre-line;
+    font-size: 0.97rem;
+  }
+
+  .yatra-property-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 25px;
+  }
+
+  .yatra-detail {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+  }
+
+  .yatra-detail > i {
+    color: var(--yatra-terracotta);
+    font-size: 1.2rem;
+    width: 25px;
+  }
+
+  .yatra-detail strong,
+  .yatra-detail span {
+    display: block;
+    font-size: 0.85rem;
+  }
+
+  .yatra-detail span {
+    color: var(--yatra-muted);
+    margin-top: 3px;
+  }
+
+  /* MAP */
+
+  .yatra-section-subtitle {
+    color: var(--yatra-muted);
+    font-size: 0.9rem;
+  }
+
+  .yatra-map-address {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 18px 0;
+    font-size: 0.9rem;
+    color: #5e625b;
+  }
+
+  .yatra-map-address i {
+    color: var(--yatra-terracotta);
+  }
+
+  .yatra-map {
+    height: 340px;
+    width: 100%;
+    border-radius: 15px;
+    overflow: hidden;
+    border: 1px solid var(--yatra-sand);
+    z-index: 1;
+  }
+
+  .yatra-map-unavailable {
+    padding: 45px;
+    background: var(--yatra-cream);
+    border-radius: 15px;
+    text-align: center;
+    color: var(--yatra-muted);
+  }
+
+  .yatra-map-unavailable i {
+    font-size: 2rem;
+    margin-bottom: 10px;
+  }
+
+  /* REVIEWS */
+
+  .yatra-review-heading-star {
+    color: #d99b42;
+    font-size: 1.1rem;
+  }
+
+  .yatra-review-summary {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    background: var(--yatra-cream);
+    padding: 22px;
+    border-radius: 14px;
+    margin: 20px 0;
+  }
+
+  .yatra-review-score {
+    text-align: center;
+    min-width: 115px;
+  }
+
+  .yatra-review-score strong {
+    display: block;
+    font-family: Georgia, serif;
+    font-size: 2.7rem;
+    color: var(--yatra-green);
+  }
+
+  .yatra-stars {
+    color: #d99b42;
+    letter-spacing: 2px;
+  }
+
+  .yatra-stars span,
+  .yatra-review-stars span {
+    color: #ddd6c8;
+  }
+
+  .yatra-review-score small {
+    display: block;
+    color: var(--yatra-muted);
+    margin-top: 5px;
+  }
+
+  .yatra-rating-bars {
+    flex: 1;
+  }
+
+  .yatra-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.78rem;
+    color: var(--yatra-muted);
+    margin: 7px 0;
+  }
+
+  .yatra-rating-track {
+    flex: 1;
+    height: 7px;
+    background: #e4dfd4;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .yatra-rating-fill {
+    height: 100%;
+    background: #d99b42;
+    border-radius: 10px;
+  }
+
+  .yatra-empty-reviews {
+    color: var(--yatra-muted);
+    padding: 20px 0;
+  }
+
+  /* ADD REVIEW */
+
+  .yatra-add-review {
+    background: #fffdf8;
+    border: 1px solid var(--yatra-sand);
+    padding: 22px;
+    border-radius: 14px;
+    margin: 25px 0;
+  }
+
+  .yatra-add-review h3 {
+    font-family: Georgia, serif;
+    color: var(--yatra-green);
+    font-size: 1.2rem;
+  }
+
+  .yatra-add-review > p {
+    color: var(--yatra-muted);
+    font-size: 0.85rem;
+  }
+
+  .yatra-star-picker {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    border: 0;
+    padding: 0;
+    margin: 12px 0 5px;
+  }
+
+  .yatra-star-picker legend {
+    float: none;
+    width: auto;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .yatra-star-picker input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .yatra-star-picker label {
+    color: #ddd6c8;
+    font-size: 2rem;
+    cursor: pointer;
+    padding-right: 5px;
+  }
+
+  .yatra-star-picker input:checked ~ label,
+  .yatra-star-picker label:hover,
+  .yatra-star-picker label:hover ~ label {
+    color: #d99b42;
+  }
+
+  .yatra-form-label {
+    display: block;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin: 15px 0 8px;
+  }
+
+  .yatra-add-review textarea {
+    display: block;
+    width: 100%;
+    border: 1px solid #dedbd1;
+    border-radius: 9px;
+    padding: 13px;
+    resize: vertical;
+    outline: none;
+    background: white;
+  }
+
+  .yatra-add-review textarea:focus {
+    border-color: var(--yatra-green);
+    box-shadow: 0 0 0 3px rgba(36,77,60,0.09);
+  }
+
+  .yatra-form-error {
+    display: none;
+    color: #b94a48;
+    font-size: 0.8rem;
+    margin: 5px 0;
+  }
+
+  .yatra-primary-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    background: var(--yatra-green);
+    color: white;
+    text-decoration: none;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 19px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .yatra-primary-btn:hover {
+    background: var(--yatra-green-dark);
+    color: white;
+    transform: translateY(-1px);
+  }
+
+  .yatra-add-review .yatra-primary-btn {
+    margin-top: 14px;
+  }
+
+  .yatra-owner-notice {
+    color: var(--yatra-muted);
+    font-size: 0.88rem;
+  }
+
+  .yatra-login-review p {
+    color: var(--yatra-muted);
+    font-size: 0.9rem;
+  }
+
+  /* REVIEW CARDS */
+
+  .yatra-review-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .yatra-review-card {
+    padding: 18px;
+    border: 1px solid var(--yatra-sand);
+    border-radius: 13px;
+    background: white;
+  }
+
+  .yatra-review-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .yatra-review-author {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .yatra-review-avatar {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #e9eee7;
+    color: var(--yatra-green);
+    font-weight: 800;
+  }
+
+  .yatra-review-author strong,
+  .yatra-review-author small {
+    display: block;
+  }
+
+  .yatra-review-author strong {
+    font-size: 0.84rem;
+  }
+
+  .yatra-review-author small {
+    font-size: 0.73rem;
+    color: var(--yatra-muted);
+    margin-top: 3px;
+  }
+
+  .yatra-review-stars {
+    color: #d99b42;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .yatra-review-comment {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: #5e625b;
+    margin: 17px 0 8px;
+    white-space: pre-line;
+  }
+
+  .yatra-delete-review {
+    border: 0;
+    background: none;
+    color: #a45142;
+    font-size: 0.78rem;
+    cursor: pointer;
+    padding: 5px 0;
+  }
+
+  /* SIDEBAR */
+
+  .yatra-sidebar {
+    position: sticky;
+    top: 25px;
+  }
+
+  .yatra-booking-card {
+    border: 1px solid var(--yatra-sand);
+    border-radius: 17px;
+    padding: 24px;
+    box-shadow: 0 8px 30px rgba(39, 48, 39, 0.07);
+    background: white;
+  }
+
+  .yatra-price {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .yatra-price strong {
+    color: var(--yatra-green);
+    font-family: Georgia, serif;
+    font-size: 1.8rem;
+  }
+
+  .yatra-price span {
+    color: var(--yatra-muted);
+    font-size: 0.85rem;
+  }
+
+  .yatra-price-caption {
+    color: var(--yatra-muted);
+    font-size: 0.83rem;
+    margin-top: 8px;
+  }
+
+  .yatra-booking-divider {
+    height: 1px;
+    background: var(--yatra-sand);
+    margin: 18px 0;
+  }
+
+  .yatra-booking-detail {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #5e625b;
+    margin: 14px 0;
+  }
+
+  .yatra-booking-detail i {
+    width: 18px;
+    color: var(--yatra-terracotta);
+  }
+
+  .yatra-full-btn {
+    width: 100%;
+  }
+
+  .yatra-delete-listing-btn {
+    display: block;
+    margin: 13px auto 0;
+    border: 0;
+    background: none;
+    color: #a45142;
+    font-size: 0.83rem;
+    cursor: pointer;
+  }
+
+  .yatra-booking-note {
+    text-align: center;
+    color: var(--yatra-muted);
+    font-size: 0.75rem;
+    margin: 17px 0 0;
+  }
+
+  .yatra-booking-note i {
+    color: var(--yatra-terracotta);
+  }
+
+  /* RESPONSIVE */
+
+  @media (max-width: 900px) {
+
+    .yatra-content-grid {
+      grid-template-columns: 1fr;
+      gap: 30px;
+    }
+
+    .yatra-sidebar {
+      position: static;
+    }
+
+    .yatra-gallery {
+      grid-template-rows: 180px 180px;
+    }
+
+  }
+
+  @media (max-width: 600px) {
+
+    .yatra-show-page {
+      padding: 15px 14px 55px;
+    }
+
+    .yatra-heading {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .yatra-heading h1 {
+      font-size: 1.9rem;
+    }
+
+    .yatra-gallery {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 230px 115px;
+      gap: 6px;
+      border-radius: 12px;
+    }
+
+    .yatra-gallery-main {
+      grid-column: span 2;
+      grid-row: auto;
+    }
+
+    .yatra-gallery-item:nth-child(n+4) {
+      display: none;
+    }
+
+    .yatra-view-all {
+      font-size: 0.7rem;
+      padding: 8px 10px;
+    }
+
+    .yatra-property-details {
+      grid-template-columns: 1fr;
+    }
+
+    .yatra-review-summary {
+      gap: 20px;
+      padding: 16px;
+    }
+
+    .yatra-review-list {
+      grid-template-columns: 1fr;
+    }
+
+    .yatra-map {
+      height: 270px;
+    }
+
+    .yatra-photo-modal img {
+      max-width: 95%;
+    }
+
+    .yatra-photo-prev {
+      left: 8px;
+    }
+
+    .yatra-photo-next {
+      right: 8px;
+    }
+
+    .yatra-photo-modal button {
+      width: 38px;
+      height: 38px;
+    }
+
+  }
+
+</style>
+// BOOKING DATE VALIDATION
+
+const checkInInput = document.getElementById("checkIn");
+const checkOutInput = document.getElementById("checkOut");
+
+if (checkInInput && checkOutInput) {
+
+  const today = new Date();
+  const localToday = new Date(
+    today.getTime() - today.getTimezoneOffset() * 60000
+  ).toISOString().split("T")[0];
+
+  checkInInput.min = localToday;
+  checkOutInput.min = localToday;
+
+  checkInInput.addEventListener("change", function () {
+    checkOutInput.min = this.value;
+
+    if (checkOutInput.value && checkOutInput.value <= this.value) {
+      checkOutInput.value = "";
+    }
+  });
+
+  document.getElementById("bookingForm").addEventListener("submit", function (event) {
+    if (!checkInInput.value ||
+        !checkOutInput.value ||
+        checkOutInput.value <= checkInInput.value) {
+      event.preventDefault();
+      alert("Please select a valid check-in and check-out date.");
+    }
+  });
+}
+
+<!-- ======================================
+     GALLERY, MAP AND REVIEW JAVASCRIPT
+====================================== -->
+
+<script>
+
+  // ----------------------------------
+  // PHOTO GALLERY
+  // ----------------------------------
+
+  const propertyPhotos = <%- JSON.stringify(galleryImages.map(image => image.url)) %>;
+
+  let currentPhoto = 0;
+
+  function openPhotoGallery(index) {
+    if (!propertyPhotos.length) return;
+
+    currentPhoto = index;
+    updatePhotoGallery();
+
+    document.getElementById("photoGallery").style.display = "flex";
+    document.body.style.overflow = "hidden";
+  }
+
+  function closePhotoGallery() {
+    document.getElementById("photoGallery").style.display = "none";
+    document.body.style.overflow = "";
+  }
+
+  function changePhoto(direction) {
+    if (!propertyPhotos.length) return;
+
+    currentPhoto =
+      (currentPhoto + direction + propertyPhotos.length) % propertyPhotos.length;
+
+    updatePhotoGallery();
+  }
+
+  function updatePhotoGallery() {
+    document.getElementById("galleryFullImage").src = propertyPhotos[currentPhoto];
+
+    document.getElementById("photoCounter").textContent =
+      `${currentPhoto + 1} / ${propertyPhotos.length}`;
+  }
+
+  document.addEventListener("keydown", event => {
+    const modal = document.getElementById("photoGallery");
+
+    if (modal.style.display !== "flex") return;
+
+    if (event.key === "Escape") closePhotoGallery();
+    if (event.key === "ArrowRight") changePhoto(1);
+    if (event.key === "ArrowLeft") changePhoto(-1);
+  });
+
+
+  // ----------------------------------
+  // LEAFLET MAP
+  // ----------------------------------
+
+  <% if (hasCoordinates) { %>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+      const coordinates = [
+        <%= Number(listing.geo.lat) %>,
+        <%= Number(listing.geo.lng) %>
+      ];
+
+      const mapElement = document.getElementById("showMap");
+
+      if (mapElement && typeof L !== "undefined") {
+
+        const map = L.map("showMap").setView(coordinates, 14);
+
+        L.tileLayer(
+          "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+          {
+            attribution: "&copy; OpenStreetMap contributors",
+            maxZoom: 19
+          }
+        ).addTo(map);
+
+        L.marker(coordinates)
+          .addTo(map)
+          .bindPopup(<%- JSON.stringify(listing.location + ", " + listing.country) %>)
+          .openPopup();
+
+        setTimeout(() => map.invalidateSize(), 100);
+      }
+
+    });
+
+  <% } %>
+
+
+  // ----------------------------------
+  // REVIEW FORM VALIDATION
+  // ----------------------------------
+
+  const reviewForm = document.getElementById("reviewForm");
+
+  if (reviewForm) {
+
+    reviewForm.addEventListener("submit", function (event) {
+
+      const selectedRating = reviewForm.querySelector(
+        'input[name="review[rating]"]:checked'
+      );
+
+      const comment = document.getElementById("comment").value.trim();
+
+      const ratingError = document.getElementById("ratingError");
+      const commentError = document.getElementById("commentError");
+
+      ratingError.style.display = selectedRating ? "none" : "block";
+      commentError.style.display = comment.length ? "none" : "block";
+
+      if (!selectedRating || !comment.length) {
+        event.preventDefault();
+      }
+
+    });
+
+  }
+
+</script>

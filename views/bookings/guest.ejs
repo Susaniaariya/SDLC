@@ -1,0 +1,59 @@
+
+<% layout("layouts/boilerplate") %>
+
+<div class="container py-4 booking-page">
+  <h2 class="mb-2">My bookings</h2>
+  <p class="text-muted mb-4">Track your stays and booking requests.</p>
+
+  <% if (!bookings.length) { %>
+    <div class="booking-empty">
+      <i class="fa-solid fa-suitcase-rolling"></i>
+      <h4>No bookings yet</h4>
+      <p>When you request a stay, it will appear here.</p>
+      <a href="/listings" class="btn booking-primary">Explore stays</a>
+    </div>
+  <% } else { %>
+    <div class="row g-3">
+      <% bookings.forEach((booking) => { %>
+        <div class="col-12">
+          <div class="booking-card">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div>
+                <h5><%= booking.listing ? booking.listing.title : "Property unavailable" %></h5>
+                <p class="text-muted mb-2">
+                  <%= booking.listing ? booking.listing.location : "" %>
+                </p>
+              </div>
+              <span class="booking-status status-<%= booking.status.toLowerCase() %>">
+                <%= booking.status %>
+              </span>
+            </div>
+
+            <div class="row g-3 booking-details">
+              <div class="col-6 col-md-3">
+                <small>Check-in</small>
+                <strong><%= new Date(booking.checkIn).toLocaleDateString() %></strong>
+              </div>
+              <div class="col-6 col-md-3">
+                <small>Check-out</small>
+                <strong><%= new Date(booking.checkOut).toLocaleDateString() %></strong>
+              </div>
+              <div class="col-6 col-md-3">
+                <small>Guests</small>
+                <strong><%= booking.guests %></strong>
+              </div>
+              <div class="col-6 col-md-3">
+                <small>Total</small>
+                <strong>NPR <%= booking.totalPrice.toLocaleString("en-NP") %></strong>
+              </div>
+            </div>
+
+            <a href="/bookings/<%= booking._id %>" class="btn btn-outline-dark btn-sm mt-3">
+              View booking
+            </a>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

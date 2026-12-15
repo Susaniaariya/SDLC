@@ -1,55 +1,229 @@
-<% layout("/layouts/boilerplate") %>
-<div class="row mt-4 mb-5">
-    <div class="col-10 offset-1 col-lg-8 offset-lg-2">
-        <div class="form-panel">
-        <h3><i class="fa-solid fa-pen-to-square me-2" style="color: var(--brand);"></i>Edit your listing</h3>
-        <form method="POST" action="/listings/<%= listing._id %>?_method=PUT"
-            novalidate
-            class = "needs-validation">
 
-            <div class="mb-3">
-                <label for="title" class="form-label">Title</label>
-                <input name="listing[title]" value="<%= listing.title %>" type="text" class="form-control" required />
-                <div class = "valid-feedback">Title looks good</div>
-            </div>
-            
-            <div class="mb-3">
-                <label for="description" class="form-label" required>Description</label>
-                <textarea name="listing[description]" class="form-control"><%= listing.description %></textarea>
-                <div class = "invalid-feedback">Please enter a short description</div>
-            </div>
-            
-            <div class="mb-3">
-                <label for="image" class="form-label">Image Link</label>
-                <input 
-                name="listing[image]"
-                value="<%= listing.image.url %>" 
-                type="text" 
-                class="form-control" required>
-                <div class = "invalid-feedback">Please enter a valid link for image</div>
-            </div>
-            
-            <div class="row">
-                <div class="mb-3 col-md-4">
-                    <label for="price" class="form-label">Price</label>
-                    <input name="listing[price]" value="<%= listing.price %>" type="number" class="form-control" required>
-                    <div class = "invalid-feedback">Price should be valid</div>
-                </div>
-                <div class="mb-3 col-md-8">
-                    <label for="country" class="form-label">Country</label>
-                    <input name="listing[country]" value="<%= listing.country %>" type="text" class="form-control" required>
-                    <div class = "invalid-feedback">Country name should be valid</div>
-                </div>
-            </div>
-            
-            <div class="mb-3">
-                <label for="location" class="form-label">Location</label>
-                <input name="listing[location]" value="<%= listing.location %>" type="text" class="form-control" required>
-                <div class = "invalid-feedback">Location should be valid</div>
-            </div>
-            
-            <button class="btn btn-dark edit-btn mt-3">Edit</button>
-        </form>
+<% layout("/layouts/boilerplate") %>
+
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<link rel="stylesheet" href="/css/listing-form.css">
+
+<%
+  const existingImages = listing.images && listing.images.length
+    ? listing.images
+    : (listing.image && listing.image.url ? [listing.image] : []);
+%>
+
+<div class="container py-5">
+  <div class="listing-form-container">
+
+    <h2>Edit your listing</h2>
+    <p class="text-muted">Update your property information.</p>
+
+    <form
+      action="/listings/<%= listing._id %>?_method=PUT"
+      method="POST"
+      enctype="multipart/form-data"
+      id="listingForm"
+      class="needs-validation"
+      novalidate
+    >
+
+      <h4>Property details</h4>
+
+      <div class="mb-3">
+        <label class="form-label">Title</label>
+        <input
+          name="listing[title]"
+          value="<%= listing.title %>"
+          class="form-control"
+          required
+        >
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea
+          name="listing[description]"
+          class="form-control"
+          rows="4"
+          required
+        ><%= listing.description %></textarea>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Property type</label>
+          <select name="listing[propertyType]" class="form-select">
+            <% ["House", "Apartment", "Guesthouse", "Hotel", "Villa", "Cabin"].forEach(type => { %>
+              <option
+                value="<%= type %>"
+                <%= (listing.propertyType || "House") === type ? "selected" : "" %>
+              ><%= type %></option>
+            <% }) %>
+          </select>
         </div>
-    </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Price per night (रु)</label>
+          <input
+            type="number"
+            name="listing[price]"
+            value="<%= listing.price %>"
+            min="0"
+            class="form-control"
+            required
+          >
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Maximum guests</label>
+        <input
+          type="number"
+          name="listing[maxGuests]"
+          value="<%= listing.maxGuests || 2 %>"
+          min="1"
+          class="form-control"
+          required
+        >
+      </div>
+
+      <hr class="my-4">
+
+      <h4>Property location</h4>
+
+      <div class="mb-3 position-relative">
+        <label class="form-label">Search for a new location</label>
+
+        <input
+          id="locationSearch"
+          class="form-control"
+          placeholder="Search country, city, or address..."
+          autocomplete="off"
+        >
+
+        <div id="locationSuggestions" class="location-suggestions"></div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Country</label>
+          <input
+            name="listing[country]"
+            id="country"
+            value="<%= listing.country %>"
+            class="form-control"
+            readonly
+            required
+          >
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="form-label">City</label>
+          <input
+            name="listing[city]"
+            id="city"
+            value="<%= listing.city || listing.location %>"
+            class="form-control"
+            readonly
+            required
+          >
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Location</label>
+        <input
+          name="listing[location]"
+          id="location"
+          value="<%= listing.location %>"
+          class="form-control"
+          readonly
+          required
+        >
+      </div>
+
+      <input
+        type="hidden"
+        name="listing[address]"
+        id="address"
+        value="<%= listing.address || '' %>"
+      >
+
+      <input
+        type="hidden"
+        name="listing[geo][lat]"
+        id="latitude"
+        value="<%= listing.geo?.lat ?? '' %>"
+      >
+
+      <input
+        type="hidden"
+        name="listing[geo][lng]"
+        id="longitude"
+        value="<%= listing.geo?.lng ?? '' %>"
+      >
+
+      <div
+        id="listingMap"
+        class="listing-map"
+        data-lat="<%= listing.geo?.lat ?? '' %>"
+        data-lng="<%= listing.geo?.lng ?? '' %>"
+      ></div>
+
+      <p class="text-muted small mt-2">
+        Drag the pin to update your property location.
+      </p>
+
+      <hr class="my-4">
+
+      <h4>Existing photos</h4>
+
+      <div class="image-preview-grid">
+        <% existingImages.forEach(image => { %>
+          <label class="existing-photo">
+            <img src="<%= image.url %>" alt="Property photo">
+
+            <span>
+              <input
+                type="checkbox"
+                name="removeImages"
+                value="<%= image.filename %>"
+              >
+              Remove photo
+            </span>
+          </label>
+        <% }) %>
+      </div>
+
+      <hr class="my-4">
+
+      <h4>Add more photos</h4>
+
+      <input
+        type="file"
+        id="images"
+        name="images"
+        class="form-control"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+      >
+
+      <div id="imagePreview" class="image-preview-grid mt-3"></div>
+
+      <button class="btn btn-dark btn-lg mt-4">
+        Save changes
+      </button>
+
+    </form>
+  </div>
 </div>
+
+<script>
+  window.MAPBOX_TOKEN = <%- JSON.stringify(mapboxToken || "") %>;
+</script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/listing-map.js"></script>
+<script src="/js/listing-photos.js"></script>

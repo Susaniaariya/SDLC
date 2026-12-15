@@ -1,0 +1,70 @@
+
+<% layout("layouts/boilerplate") %>
+
+<div class="container py-4 booking-page">
+  <h2 class="mb-2">Booking requests</h2>
+  <p class="text-muted mb-4">Review requests from guests staying at your properties.</p>
+
+  <% if (!bookings.length) { %>
+    <div class="booking-empty">
+      <i class="fa-solid fa-calendar-check"></i>
+      <h4>No booking requests</h4>
+      <p>New guest requests will appear here.</p>
+    </div>
+  <% } else { %>
+    <div class="row g-3">
+      <% bookings.forEach((booking) => { %>
+        <div class="col-12">
+          <div class="booking-card">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div>
+                <h5><%= booking.listing ? booking.listing.title : "Property unavailable" %></h5>
+                <p class="text-muted mb-1">
+                  Guest: <strong><%= booking.guest ? booking.guest.username : "Guest" %></strong>
+                </p>
+              </div>
+              <span class="booking-status status-<%= booking.status.toLowerCase() %>">
+                <%= booking.status %>
+              </span>
+            </div>
+
+            <div class="row g-3 booking-details mt-1">
+              <div class="col-6 col-md-3">
+                <small>Check-in</small>
+                <strong><%= new Date(booking.checkIn).toLocaleDateString() %></strong>
+              </div>
+              <div class="col-6 col-md-3">
+                <small>Check-out</small>
+                <strong><%= new Date(booking.checkOut).toLocaleDateString() %></strong>
+              </div>
+              <div class="col-6 col-md-3">
+                <small>Guests</small>
+                <strong><%= booking.guests %></strong>
+              </div>
+              <div class="col-6 col-md-3">
+                <small>Total</small>
+                <strong>NPR <%= booking.totalPrice.toLocaleString("en-NP") %></strong>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2 flex-wrap mt-3">
+              <a href="/bookings/<%= booking._id %>" class="btn btn-outline-dark btn-sm">
+                View details
+              </a>
+
+              <% if (booking.status === "Pending" && booking.expiresAt > new Date()) { %>
+                <form action="/bookings/<%= booking._id %>/approve" method="POST">
+                  <button class="btn booking-primary btn-sm">Approve</button>
+                </form>
+
+                <form action="/bookings/<%= booking._id %>/decline" method="POST">
+                  <button class="btn btn-outline-danger btn-sm">Decline</button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

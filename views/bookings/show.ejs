@@ -1,0 +1,86 @@
+
+<% layout("layouts/boilerplate") %>
+
+<div class="container py-4 booking-page">
+  <a href="/bookings" class="text-decoration-none text-muted">
+    <i class="fa-solid fa-arrow-left me-1"></i> My bookings
+  </a>
+
+  <div class="booking-card mt-3">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h2><%= booking.listing ? booking.listing.title : "Property unavailable" %></h2>
+        <p class="text-muted">
+          <%= booking.listing ? booking.listing.location : "" %>
+        </p>
+      </div>
+      <span class="booking-status status-<%= booking.status.toLowerCase() %>">
+        <%= booking.status %>
+      </span>
+    </div>
+
+    <hr>
+
+    <div class="row g-3 booking-details">
+      <div class="col-6">
+        <small>Check-in</small>
+        <strong><%= new Date(booking.checkIn).toLocaleDateString() %></strong>
+      </div>
+      <div class="col-6">
+        <small>Check-out</small>
+        <strong><%= new Date(booking.checkOut).toLocaleDateString() %></strong>
+      </div>
+      <div class="col-6">
+        <small>Number of nights</small>
+        <strong><%= booking.nights %></strong>
+      </div>
+      <div class="col-6">
+        <small>Guests</small>
+        <strong><%= booking.guests %></strong>
+      </div>
+    </div>
+
+    <hr>
+
+    <h5>Price breakdown</h5>
+    <div class="d-flex justify-content-between">
+      <span>NPR <%= booking.pricePerNight.toLocaleString("en-NP") %> × <%= booking.nights %> nights</span>
+      <strong>NPR <%= booking.totalPrice.toLocaleString("en-NP") %></strong>
+    </div>
+
+    <div class="d-flex justify-content-between mt-2">
+      <span>Approximate USD</span>
+      <strong>$
+        <%= (booking.totalPrice / Number(process.env.USD_TO_NPR_RATE || 135)).toFixed(2) %>
+      </strong>
+    </div>
+
+    <small class="text-muted d-block mt-2">
+      USD is an estimate based on the configured exchange rate. The booking amount is stored in NPR.
+    </small>
+
+    <hr>
+
+    <% if (booking.status === "Pending") { %>
+      <p class="text-muted">Your request is waiting for the host's decision.</p>
+    <% } else if (booking.status === "Confirmed") { %>
+      <p class="text-success fw-semibold">Your booking has been confirmed!</p>
+    <% } else if (booking.status === "Declined") { %>
+      <p class="text-danger">The host declined this request.</p>
+    <% } else if (booking.status === "Cancelled") { %>
+      <p class="text-muted">This booking has been cancelled.</p>
+    <% } %>
+
+    <% if (
+      booking.guest &&
+      currUser &&
+      booking.guest._id.equals(currUser._id) &&
+      ["Pending", "Confirmed"].includes(booking.status)
+    ) { %>
+      <form action="/bookings/<%= booking._id %>/cancel" method="POST"
+        onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+        <button class="btn btn-outline-danger">Cancel booking</button>
+      </form>
+    <% } %>
+  </div>
+</div>

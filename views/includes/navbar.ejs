@@ -1,30 +1,78 @@
-<nav class="navbar navbar-expand-lg sticky-top">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="/">
-      <img src="/images/heritage/logo-mark.png" alt="" class="navbar-logo-icon">
-      <span class="navbar-brand-text">YatraStay</span>
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top">
+  <div class="container">
+
+    <!-- South Asian-inspired YatraStay logo -->
+    <a class="navbar-brand yatra-brand" href="/" aria-label="YatraStay home">
+      <svg class="yatra-lotus"
+           viewBox="0 0 60 60"
+           xmlns="http://www.w3.org/2000/svg"
+           aria-hidden="true">
+        <path d="M30 52 C10 43 10 23 30 7 C50 23 50 43 30 52Z"
+              fill="#9B4B3F"/>
+        <path d="M30 50 C18 37 21 24 30 15 C39 24 42 37 30 50Z"
+              fill="#D6AD68"/>
+        <path d="M30 51 C10 49 4 36 8 25 C21 28 28 39 30 51Z"
+              fill="#682D35"/>
+        <path d="M30 51 C50 49 56 36 52 25 C39 28 32 39 30 51Z"
+              fill="#682D35"/>
+        <circle cx="30" cy="49" r="3" fill="#F8E8C9"/>
+      </svg>
+
+      <span class="yatra-brand-text">YatraStay</span>
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup">
-    <span class="navbar-toggler-icon"></span>
+
+    <!-- Mobile Toggle -->
+    <button
+      class="navbar-toggler"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#navbarNav"
+      aria-controls="navbarNav"
+      aria-expanded="false"
+      aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
     </button>
-    <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-      <div class="navbar-nav">
-        <a class="nav-link"  href="/">Home</a>
-        <a class="nav-link" href="/listings">All Listings</a>
-      </div>
 
-      <!-- Landing spot for the page's Where/When/Who search bar, which JS
-           relocates here once the user scrolls past it. Empty otherwise. -->
-      <div class="navbar-search-target"></div>
-
+    <!-- Navigation Links -->
+    <div class="collapse navbar-collapse" id="navbarNav">
       <div class="navbar-nav ms-auto align-items-lg-center">
-        <a class="nav-link nav-cta nav-cta-ghost host-cta" href="/host"><i class="fa-solid fa-house-chimney-window me-1"></i>Host your home</a>
-        <% if(!currUser) { %>
-        <a class="nav-link nav-cta nav-cta-ghost" href="/signup">Sign up</a>
-        <a class="nav-link nav-cta nav-cta-solid" href="/login">Log in</a>
-        <% } %>
-        <% if(currUser) { %>
-        <a class="nav-link nav-cta nav-cta-ghost" href="/logout"><i class="fa-solid fa-arrow-right-from-bracket me-1"></i>Log out</a>
+
+        <!-- Heritage Link -->
+        <a class="nav-link heritage-nav-link" href="/heritage">
+          <i class="fa-solid fa-landmark me-1"></i>
+          Explore Heritage
+        </a>
+
+        <!-- Host Link -->
+        <a class="nav-link" href="/host">
+          <i class="fa-solid fa-house-chimney-window me-1"></i>
+          Host your home
+        </a>
+
+        <% if (typeof currUser !== "undefined" && currUser) { %>
+
+          <!-- Logged In User -->
+          <span class="nav-link">
+            Welcome, <%= currUser.username || currUser.email %>
+          </span>
+
+          <a class="nav-link" href="/logout">
+            <i class="fa-solid fa-right-from-bracket me-1"></i>
+            Log out
+          </a>
+
+        <% } else { %>
+
+          <!-- Logged Out User -->
+          <a class="nav-link" href="/signup">
+            Sign up
+          </a>
+
+          <a class="nav-link" href="/login">
+            Log in
+          </a>
+
         <% } %>
 
       </div>

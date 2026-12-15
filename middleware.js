@@ -1,58 +1,63 @@
-// --- /utils/middleware.js ---
 const Listing = require("./models/listing");
 const ExpressError = require("./utils/ExpressError.js");
 const Review = require("./models/review");
 const { listingSchema } = require("./schema.js");
 
-// Check if user is logged in
 module.exports.isLoggedIn = (req, res, next) => {
   if (!req.isAuthenticated()) {
-    // Save the URL the user originally wanted to visit
     req.session.returnTo = req.originalUrl;
-    req.flash("error", "You must be logged in to access this page.");
+    req.flash("error", "You must be logged in.");
     return res.redirect("/login");
   }
+
   next();
 };
 
 module.exports.saveRedirectUrl = (req, res, next) => {
-  // If a redirect URL exists in the session, save it to res.locals
-  // so it can be accessed in the login route handler after success.
-  if (req.session.redirectUrl) {
-    res.locals.redirectUrl = req.session.redirectUrl;
+  if (req.session.returnTo) {
+    res.locals.redirectUrl = req.session.returnTo;
   }
+
   next();
 };
+
 module.exports.isOwner = async (req, res, next) => {
-  const { id } = req.params;
-  const listing = await Listing.findById(id).populate("owner");
-  const currUser = res.locals.currUser; // get the logged-in user
+  const listing = await Listing.findById(req.params.id);
 
-  if (!currUser || !listing.owner._id.equals(currUser._id)) {
-    req.flash("error", "You are not the owner of this listing");
-    return res.redirect(`/listings/${id}`);
+  if (!listing) {
+    req.flash("error", "Listing does not exist.");
+    return res.redirect("/listings");
   }
 
-  next(); // allow the owner to proceed
+  if (!req.user || !listing.owner.equals(req.user._id)) {
+    req.flash("error", "You are not the owner.");
+    return res.redirect(`/listings/${req.params.id}`);
+  }
+
+  next();
 };
+
 module.exports.validateListing = (req, res, next) => {
-  let { error } = listingSchema.validate(req.body);
+  const { error } = listingSchema.validate(req.body);
+
   if (error) {
-    let errMsg = error.details.map((el) => el.message).join(",");
-    throw new ExpressError(400, errMsg);
-  } else {
-    next();
+    const message = error.details.map((detail) => detail.message).join(", ");
+
+    throw new ExpressError(400, message);
   }
+
+  next();
 };
+
 module.exports.isReviewAuthor = async (req, res, next) => {
   const { id, reviewId } = req.params;
-  const review = await Review.findById(reviewId).populate("author");
-  const currUser = req.user;
 
-  if (!review.author.equals(currUser._id)) {
-    req.flash("error", "You are not the author of this review");
+  const review = await Review.findById(reviewId);
+
+  if (!review || !req.user || !review.author.equals(req.user._id)) {
+    req.flash("error", "You are not the author.");
     return res.redirect(`/listings/${id}`);
   }
 
-  next(); // allow the owner to proceed
+  next();
 };

@@ -1,56 +1,214 @@
+
 <% layout("/layouts/boilerplate") %>
 
-<div class="row mt-4 mb-5">
-    <div class="col-10 offset-1 col-lg-8 offset-lg-2">
-        <div class="form-panel">
-        <h3><i class="fa-solid fa-house-circle-plus me-2" style="color: var(--brand);"></i>Create a New Listing</h3>
-        <form method="POST" action="/listings" novalidate class = "needs-validation">
-            <div class="mb-3">
-                <label for="title" class="form-label">Title</label>
-                <input  name="listing[title]" placeholder="Add a catchy title" class="form-control" required/>
-                <div class = "valid-feedback">Title looks good</div>
-            </div>
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
 
-            <div class="mb-3">
-                <label for="description" class="form-label">Description</label>
-                <textarea name="listing[description]" placeholder="Enter description" class="form-control"
-                required></textarea>
-                <div class = "invalid-feedback">Please enter a short description</div>
-            </div>
+<link rel="stylesheet" href="/css/listing-form.css">
 
-            <div class="mb-3">
-                <label for="image" class="form-label">Image Link</label>
-                <input name="listing[image]" placeholder="Enter image URL/LINK" type="text" class="form-control">
-            </div>
+<div class="container py-5">
+  <div class="listing-form-container">
 
-            <div class="row">
-                <div class="mb-3 col-md-4">
-                    <label for="price" class="form-label">Price</label>
-                    <input name="listing[price]" placeholder="1200"
-                    class="form-control"required />
-                    <div class = "invalid-feedback">Price should be valid</div>
-                </div>
-                <div class="mb-3 col-md-8">
-                    <label for="country" class="form-label" required >Country</label>
-                    <input name="listing[country]" placeholder="Nepal" type="text" class="form-control" required/>
-                    <div class = "invalid-feedback">Country name should be valid</div>
-                </div>
-            </div>
+    <h2 class="mb-2">Create your property listing</h2>
+    <p class="text-muted mb-4">
+      Share your property with travelers around the world.
+    </p>
 
-            <div class="mb-3">
-                <label for="location" class="form-label">Location</label>
-                <input name="listing[location]" placeholder="Kathmandu" type="text" class="form-control" required />
-                <div class = "invalid-feedback">Location should be valid</div>
-            </div>
+    <form
+      action="/listings"
+      method="POST"
+      enctype="multipart/form-data"
+      class="needs-validation"
+      novalidate
+      id="listingForm"
+    >
 
-            <div class="mb-3">
-                <label for="maxGuests" class="form-label">Max guests</label>
-                <input name="listing[maxGuests]" placeholder="2" type="number" min="1" class="form-control" style="max-width: 10rem;" />
-            </div>
+      <h4>Property details</h4>
 
-            <button class="btn btn-dark add-btn mt-3">Add</button>
+      <div class="mb-3">
+        <label class="form-label">Property title</label>
+        <input
+          name="listing[title]"
+          class="form-control"
+          placeholder="Beautiful mountain house"
+          required
+        >
+      </div>
 
-        </form>
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea
+          name="listing[description]"
+          class="form-control"
+          rows="4"
+          placeholder="Describe your property..."
+          required
+        ></textarea>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Property type</label>
+          <select name="listing[propertyType]" class="form-select">
+            <option value="House">House</option>
+            <option value="Apartment">Apartment</option>
+            <option value="Guesthouse">Guesthouse</option>
+            <option value="Hotel">Hotel</option>
+            <option value="Villa">Villa</option>
+            <option value="Cabin">Cabin</option>
+          </select>
         </div>
-    </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Price per night (रु)</label>
+          <input
+            type="number"
+            name="listing[price]"
+            min="0"
+            class="form-control"
+            required
+          >
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Maximum guests</label>
+        <input
+          type="number"
+          name="listing[maxGuests]"
+          value="2"
+          min="1"
+          class="form-control"
+          required
+        >
+      </div>
+
+      <hr class="my-4">
+
+      <h4>Property location</h4>
+
+      <p class="text-muted">
+        Search for your country, city, or property address.
+        Select a suggestion to pin the correct location.
+      </p>
+
+      <div class="mb-3 position-relative">
+        <label class="form-label">Search location</label>
+
+        <input
+          id="locationSearch"
+          class="form-control"
+          placeholder="Search Kathmandu, Nepal..."
+          autocomplete="off"
+        >
+
+        <div id="locationSuggestions" class="location-suggestions"></div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Country</label>
+          <input
+            name="listing[country]"
+            id="country"
+            class="form-control"
+            readonly
+            required
+          >
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="form-label">City</label>
+          <input
+            name="listing[city]"
+            id="city"
+            class="form-control"
+            readonly
+            required
+          >
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Location</label>
+        <input
+          name="listing[location]"
+          id="location"
+          class="form-control"
+          readonly
+          required
+        >
+      </div>
+
+      <input
+        type="hidden"
+        name="listing[address]"
+        id="address"
+      >
+
+      <input
+        type="hidden"
+        name="listing[geo][lat]"
+        id="latitude"
+      >
+
+      <input
+        type="hidden"
+        name="listing[geo][lng]"
+        id="longitude"
+      >
+
+      <div id="listingMap" class="listing-map"></div>
+
+      <p class="text-muted small mt-2">
+        Drag the pin to adjust your property's location.
+      </p>
+
+      <hr class="my-4">
+
+      <h4>Property photos</h4>
+
+      <p class="text-muted">
+        Upload up to 10 photos. Your first photo will be the cover image.
+      </p>
+
+      <div class="photo-upload-box">
+        <i class="fa-solid fa-cloud-arrow-up fa-2x mb-2"></i>
+
+        <label for="images" class="form-label d-block">
+          Choose property photos
+        </label>
+
+        <input
+          type="file"
+          id="images"
+          name="images"
+          class="form-control"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+        >
+
+        <small class="text-muted">
+          JPG, PNG, WEBP · Maximum 5 MB per image
+        </small>
+      </div>
+
+      <div id="imagePreview" class="image-preview-grid"></div>
+
+      <button class="btn btn-dark btn-lg mt-4" type="submit">
+        Publish listing
+      </button>
+
+    </form>
+  </div>
 </div>
+
+<script>
+  window.MAPBOX_TOKEN = <%- JSON.stringify(mapboxToken || "") %>;
+</script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/listing-map.js"></script>
+<script src="/js/listing-photos.js"></script>
